@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import "./MyApplications.css";
 
-const APPLICATIONS_API = "http://localhost:5000/api/applications";
+const APPLICATIONS_API = "https://hirehub-backend-3-dm2k.onrender.com/api/applications";
 
 function MyApplications() {
   const [applications, setApplications] = useState([]);

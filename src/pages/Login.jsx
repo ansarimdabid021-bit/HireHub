@@ -36,7 +36,7 @@ function Login() {
       setMessage("");
 
       const res = await fetch(
-        "http://localhost:5000/api/auth/login",
+        `https://hirehub-backend-3-dm2k.onrender.com/api/auth/login`,
         {
           method: "POST",
           headers: {

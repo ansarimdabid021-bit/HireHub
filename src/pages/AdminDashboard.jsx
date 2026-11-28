@@ -3,8 +3,8 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import "./AdminDashboard.css";
 
-const APPLICATIONS_API = "http://localhost:5000/api/applications";
-const JOBS_API = "http://localhost:5000/api/jobs";
+const APPLICATIONS_API = "https://hirehub-backend-3-dm2k.onrender.com/api/applications";
+const JOBS_API = "https://hirehub-backend-3-dm2k.onrender.com/api/jobs";
 
 const emptyJob = {
   title: "",

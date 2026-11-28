@@ -4,7 +4,7 @@ import "./JobDetails.css";
 import "./JobDetailsWizard.css";
 import "../App.css";
 
-const API_BASE = "http://localhost:5000/api";
+const API_BASE = "https://hirehub-backend-3-dm2k.onrender.com/api";
 const MAX_RESUME_SIZE = 5 * 1024 * 1024;
 
 const INITIAL_APPLICANT = {

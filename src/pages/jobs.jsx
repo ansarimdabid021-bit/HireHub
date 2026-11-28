@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import "./jobs.css";
 
-const API_URL = "http://localhost:5000/api/jobs";
+const API_URL = "https://hirehub-backend-3-dm2k.onrender.com/api/jobs";
 
 const normalize = (value = "") =>
   String(value).toLowerCase().replace(/[\s_-]+/g, "").trim();
