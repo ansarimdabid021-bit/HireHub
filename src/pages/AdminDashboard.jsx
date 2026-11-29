@@ -3,8 +3,10 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import "./AdminDashboard.css";
 
-const APPLICATIONS_API = "https://hirehub-backend-3-dm2k.onrender.com/api/applications";
-const JOBS_API = "https://hirehub-backend-3-dm2k.onrender.com/api/jobs";
+const APPLICATIONS_API =
+  "https://hirehub-backend-3-dm2k.onrender.com/api/applications";
+const JOBS_API =
+  "https://hirehub-backend-3-dm2k.onrender.com/api/jobs";
 
 const emptyJob = {
   title: "",
@@ -14,6 +16,10 @@ const emptyJob = {
   description: "",
   requirements: "",
   jobType: "Full-time",
+  experience: "",
+  responsibilities: "",
+  requiredSkills: "",
+  benefits: "",
 };
 
 const navItems = [
@@ -47,6 +53,19 @@ function getInitials(name = "") {
   );
 }
 
+function toText(value, separator = ", ") {
+  if (Array.isArray(value)) return value.join(separator);
+  return value || "";
+}
+
+function toArray(value, separator = ",") {
+  if (Array.isArray(value)) return value;
+  return String(value || "")
+    .split(separator)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
 function AdminDashboard() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -62,7 +81,7 @@ function AdminDashboard() {
   const [updatingId, setUpdatingId] = useState(null);
   const [savingJob, setSavingJob] = useState(false);
   const [editingJobId, setEditingJobId] = useState(null);
-  const [jobForm, setJobForm] = useState(emptyJob);
+  const [jobForm, setJobForm] = useState({ ...emptyJob });
   const [selectedApplication, setSelectedApplication] = useState(null);
 
   const fetchApplications = async () => {
@@ -71,7 +90,9 @@ function AdminDashboard() {
       setError("");
 
       const response = await fetch(APPLICATIONS_API);
-      if (!response.ok) throw new Error("Could not fetch applications.");
+      if (!response.ok) {
+        throw new Error("Could not fetch applications.");
+      }
 
       const data = await response.json();
       setApplications(Array.isArray(data) ? data : []);
@@ -87,7 +108,9 @@ function AdminDashboard() {
       setJobsLoading(true);
 
       const response = await fetch(JOBS_API);
-      if (!response.ok) throw new Error("Could not fetch jobs.");
+      if (!response.ok) {
+        throw new Error("Could not fetch jobs.");
+      }
 
       const data = await response.json();
       setJobs(Array.isArray(data) ? data : []);
@@ -126,6 +149,7 @@ function AdminDashboard() {
       });
 
       const data = await response.json();
+
       if (!response.ok) {
         throw new Error(data.message || "Failed to update status.");
       }
@@ -147,7 +171,11 @@ function AdminDashboard() {
 
   const handleJobInput = (event) => {
     const { name, value } = event.target;
-    setJobForm((previous) => ({ ...previous, [name]: value }));
+
+    setJobForm((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
   };
 
   const resetJobForm = () => {
@@ -164,10 +192,10 @@ function AdminDashboard() {
 
       const payload = {
         ...jobForm,
-        requirements: jobForm.requirements
-          .split(",")
-          .map((item) => item.trim())
-          .filter(Boolean),
+        requirements: toArray(jobForm.requirements),
+        responsibilities: toArray(jobForm.responsibilities, "\n"),
+        requiredSkills: toArray(jobForm.requiredSkills),
+        benefits: toArray(jobForm.benefits, "\n"),
       };
 
       const url = editingJobId
@@ -181,6 +209,7 @@ function AdminDashboard() {
       });
 
       const data = await response.json();
+
       if (!response.ok) {
         throw new Error(data.message || "Could not save job.");
       }
@@ -202,16 +231,19 @@ function AdminDashboard() {
 
   const startEditing = (job) => {
     setEditingJobId(job._id);
+
     setJobForm({
       title: job.title || "",
       company: job.company || "",
       location: job.location || "",
       salary: job.salary || "",
       description: job.description || "",
-      requirements: Array.isArray(job.requirements)
-        ? job.requirements.join(", ")
-        : "",
+      requirements: toText(job.requirements),
       jobType: job.jobType || "Full-time",
+      experience: job.experience || "",
+      responsibilities: toText(job.responsibilities, "\n"),
+      requiredSkills: toText(job.requiredSkills),
+      benefits: toText(job.benefits, "\n"),
     });
 
     document.getElementById("job-management")?.scrollIntoView({
@@ -221,7 +253,9 @@ function AdminDashboard() {
   };
 
   const deleteJob = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this job?")) return;
+    if (!window.confirm("Are you sure you want to delete this job?")) {
+      return;
+    }
 
     try {
       setJobMessage("");
@@ -231,12 +265,15 @@ function AdminDashboard() {
       });
 
       const data = await response.json();
+
       if (!response.ok) {
         throw new Error(data.message || "Could not delete job.");
       }
 
       setJobMessage("Job deleted successfully!");
+
       if (editingJobId === id) resetJobForm();
+
       await fetchJobs();
     } catch (err) {
       setJobMessage(err.message || "Could not delete job.");
@@ -276,6 +313,7 @@ function AdminDashboard() {
       .toLowerCase();
 
     const matchesSearch = searchableText.includes(search.toLowerCase());
+
     const matchesStatus =
       filterStatus === "All" ||
       (app.status || "Pending") === filterStatus;
@@ -284,10 +322,34 @@ function AdminDashboard() {
   });
 
   const stats = [
-    { title: "Total Applications", value: applications.length, icon: "▣", color: "blue", note: "All received applications" },
-    { title: "Pending Review", value: pending, icon: "◷", color: "amber", note: "Awaiting your decision" },
-    { title: "Shortlisted", value: shortlisted, icon: "✓", color: "green", note: "Candidates shortlisted" },
-    { title: "Accepted", value: accepted, icon: "✦", color: "purple", note: "Successful applications" },
+    {
+      title: "Total Applications",
+      value: applications.length,
+      icon: "▣",
+      color: "blue",
+      note: "All received applications",
+    },
+    {
+      title: "Pending Review",
+      value: pending,
+      icon: "◷",
+      color: "amber",
+      note: "Awaiting your decision",
+    },
+    {
+      title: "Shortlisted",
+      value: shortlisted,
+      icon: "✓",
+      color: "green",
+      note: "Candidates shortlisted",
+    },
+    {
+      title: "Accepted",
+      value: accepted,
+      icon: "✦",
+      color: "purple",
+      note: "Successful applications",
+    },
   ];
 
   return (
@@ -417,6 +479,7 @@ function AdminDashboard() {
                 <strong>{jobsLoading ? "—" : jobs.length}</strong>
               </div>
             </div>
+
             <div className="overview-strip-item">
               <span className="strip-icon strip-icon-rejected">×</span>
               <div>
@@ -424,6 +487,7 @@ function AdminDashboard() {
                 <strong>{rejected}</strong>
               </div>
             </div>
+
             <div className="overview-strip-item">
               <span className="strip-icon strip-icon-blue">◷</span>
               <div>
@@ -435,9 +499,11 @@ function AdminDashboard() {
                           const current = new Date(
                             app.appliedAt || app.createdAt || 0
                           ).getTime();
+
                           const previous = new Date(
                             latest.appliedAt || latest.createdAt || 0
                           ).getTime();
+
                           return current > previous ? app : latest;
                         }).appliedAt ||
                           applications[0]?.createdAt
@@ -550,15 +616,23 @@ function AdminDashboard() {
                                 {getInitials(app.name)}
                               </span>
                               <div className="applicant-info">
-                                <strong>{app.name || "Unknown applicant"}</strong>
-                                <span>{app.email || "No email provided"}</span>
+                                <strong>
+                                  {app.name || "Unknown applicant"}
+                                </strong>
+                                <span>
+                                  {app.email || "No email provided"}
+                                </span>
                               </div>
                             </div>
                           </td>
                           <td>
                             <div className="position-cell">
-                              <strong>{app.jobTitle || "Job application"}</strong>
-                              <span>{app.company || "Company not specified"}</span>
+                              <strong>
+                                {app.jobTitle || "Job application"}
+                              </strong>
+                              <span>
+                                {app.company || "Company not specified"}
+                              </span>
                             </div>
                           </td>
                           <td className="date-cell">
@@ -611,7 +685,9 @@ function AdminDashboard() {
 
             {jobMessage && (
               <div className="job-message" role="status">
-                <span>{jobMessage.toLowerCase().includes("success") ? "✓" : "!"}</span>
+                <span>
+                  {jobMessage.toLowerCase().includes("success") ? "✓" : "!"}
+                </span>
                 {jobMessage}
                 <button
                   onClick={() => setJobMessage("")}
@@ -624,9 +700,13 @@ function AdminDashboard() {
 
             <form className="job-form" onSubmit={saveJob}>
               <div className="job-form-heading">
-                <span className="job-form-icon">{editingJobId ? "✎" : "+"}</span>
+                <span className="job-form-icon">
+                  {editingJobId ? "✎" : "+"}
+                </span>
                 <div>
-                  <h3>{editingJobId ? "Edit job listing" : "Create a new job"}</h3>
+                  <h3>
+                    {editingJobId ? "Edit job listing" : "Create a new job"}
+                  </h3>
                   <p>
                     {editingJobId
                       ? "Update the information for this position."
@@ -694,25 +774,72 @@ function AdminDashboard() {
                 </label>
 
                 <label className="form-field">
+                  <span>Experience</span>
+                  <input
+                    name="experience"
+                    placeholder="e.g. Fresher / 0–2 years"
+                    value={jobForm.experience}
+                    onChange={handleJobInput}
+                  />
+                </label>
+
+                <label className="form-field">
                   <span>Requirements</span>
                   <input
                     name="requirements"
-                    placeholder="React, JavaScript, CSS"
+                    placeholder="e.g. Bachelor's degree, basic coding"
                     value={jobForm.requirements}
                     onChange={handleJobInput}
                   />
                   <small>Separate each requirement with a comma.</small>
                 </label>
 
+                <label className="form-field">
+                  <span>Required Skills</span>
+                  <input
+                    name="requiredSkills"
+                    placeholder="e.g. React, JavaScript, SQL"
+                    value={jobForm.requiredSkills}
+                    onChange={handleJobInput}
+                  />
+                  <small>Separate each skill with a comma.</small>
+                </label>
+
                 <label className="form-field form-field-full">
                   <span>Job description <b>*</b></span>
                   <textarea
                     name="description"
-                    placeholder="Describe the role, responsibilities and ideal candidate..."
+                    placeholder="Describe the role and ideal candidate..."
                     value={jobForm.description}
                     onChange={handleJobInput}
                     required
                   />
+                </label>
+
+                <label className="form-field form-field-full">
+                  <span>Responsibilities</span>
+                  <textarea
+                    name="responsibilities"
+                    placeholder={
+                      "Enter each responsibility on a new line"
+                    }
+                    value={jobForm.responsibilities}
+                    onChange={handleJobInput}
+                  />
+                  <small>Write each responsibility on a separate line.</small>
+                </label>
+
+                <label className="form-field form-field-full">
+                  <span>Benefits</span>
+                  <textarea
+                    name="benefits"
+                    placeholder={
+                      "e.g. Health insurance\nPaid leave\nWork from home"
+                    }
+                    value={jobForm.benefits}
+                    onChange={handleJobInput}
+                  />
+                  <small>Write each benefit on a separate line.</small>
                 </label>
               </div>
 
@@ -728,6 +855,7 @@ function AdminDashboard() {
                     ? "Save changes →"
                     : "Publish job →"}
                 </button>
+
                 {editingJobId && (
                   <button
                     className="job-btn job-btn-cancel"
@@ -780,7 +908,9 @@ function AdminDashboard() {
                     <p className="job-card-company">{job.company}</p>
 
                     <div className="job-meta-grid">
-                      <span>⌖ {job.location || "Location not specified"}</span>
+                      <span>
+                        ⌖ {job.location || "Location not specified"}
+                      </span>
                       <span>₹ {job.salary || "Salary not specified"}</span>
                     </div>
 
@@ -789,11 +919,43 @@ function AdminDashboard() {
                     </p>
 
                     <div className="job-requirements">
+                      <strong>Experience</strong>
+                      <p>{job.experience || "Not specified"}</p>
+                    </div>
+
+                    <div className="job-requirements">
                       <strong>Requirements</strong>
                       <p>
                         {Array.isArray(job.requirements)
                           ? job.requirements.join(", ") || "Not specified"
                           : job.requirements || "Not specified"}
+                      </p>
+                    </div>
+
+                    <div className="job-requirements">
+                      <strong>Required Skills</strong>
+                      <p>
+                        {Array.isArray(job.requiredSkills)
+                          ? job.requiredSkills.join(", ") || "Not specified"
+                          : job.requiredSkills || "Not specified"}
+                      </p>
+                    </div>
+
+                    <div className="job-requirements">
+                      <strong>Responsibilities</strong>
+                      <p className="job-extra-list">
+                        {Array.isArray(job.responsibilities)
+                          ? job.responsibilities.join(" • ") || "Not specified"
+                          : job.responsibilities || "Not specified"}
+                      </p>
+                    </div>
+
+                    <div className="job-requirements">
+                      <strong>Benefits</strong>
+                      <p className="job-extra-list">
+                        {Array.isArray(job.benefits)
+                          ? job.benefits.join(" • ") || "Not specified"
+                          : job.benefits || "Not specified"}
                       </p>
                     </div>
 
@@ -858,7 +1020,9 @@ function AdminDashboard() {
                 {getInitials(selectedApplication.name)}
               </span>
               <div>
-                <h3>{selectedApplication.name || "Unknown applicant"}</h3>
+                <h3>
+                  {selectedApplication.name || "Unknown applicant"}
+                </h3>
                 <p>{selectedApplication.email || "No email provided"}</p>
                 <span
                   className={`status-badge ${(selectedApplication.status || "Pending").toLowerCase()}`}
@@ -874,49 +1038,114 @@ function AdminDashboard() {
               <div className="modal-detail-grid">
                 <Detail label="Phone" value={selectedApplication.phone} />
                 <Detail label="City" value={selectedApplication.city} />
-                <Detail label="LinkedIn" value={selectedApplication.linkedinUrl} link />
-                <Detail label="Portfolio / GitHub" value={selectedApplication.portfolioUrl} link />
+                <Detail
+                  label="LinkedIn"
+                  value={selectedApplication.linkedinUrl}
+                  link
+                />
+                <Detail
+                  label="Portfolio / GitHub"
+                  value={selectedApplication.portfolioUrl}
+                  link
+                />
               </div>
             </div>
 
             <div className="modal-section">
               <h4>Applied position</h4>
               <div className="modal-detail-grid">
-                <Detail label="Job title" value={selectedApplication.jobTitle} />
-                <Detail label="Company" value={selectedApplication.company} />
-                <Detail label="Applied on" value={formatDate(selectedApplication.appliedAt || selectedApplication.createdAt)} />
-                <Detail label="Resume filename" value={selectedApplication.resumeName} />
+                <Detail
+                  label="Job title"
+                  value={selectedApplication.jobTitle}
+                />
+                <Detail
+                  label="Company"
+                  value={selectedApplication.company}
+                />
+                <Detail
+                  label="Applied on"
+                  value={formatDate(
+                    selectedApplication.appliedAt ||
+                      selectedApplication.createdAt
+                  )}
+                />
+                <Detail
+                  label="Resume filename"
+                  value={selectedApplication.resumeName}
+                />
               </div>
             </div>
 
             <div className="modal-section">
               <h4>Education</h4>
               <div className="modal-detail-grid">
-                <Detail label="Qualification" value={selectedApplication.qualification} />
-                <Detail label="College" value={selectedApplication.college} />
-                <Detail label="Passing year" value={selectedApplication.passingYear} />
-                <Detail label="Specialization" value={selectedApplication.specialization} />
+                <Detail
+                  label="Qualification"
+                  value={selectedApplication.qualification}
+                />
+                <Detail
+                  label="College"
+                  value={selectedApplication.college}
+                />
+                <Detail
+                  label="Passing year"
+                  value={selectedApplication.passingYear}
+                />
+                <Detail
+                  label="Specialization"
+                  value={selectedApplication.specialization}
+                />
               </div>
             </div>
 
             <div className="modal-section">
               <h4>Experience & preferences</h4>
               <div className="modal-detail-grid">
-                <Detail label="Experience type" value={selectedApplication.experienceType} />
-                <Detail label="Experience" value={selectedApplication.experienceYears} />
-                <Detail label="Previous company" value={selectedApplication.previousCompany} />
-                <Detail label="Notice period" value={selectedApplication.noticePeriod} />
-                <Detail label="Expected salary" value={selectedApplication.expectedSalary} />
-                <Detail label="Work mode" value={selectedApplication.workMode} />
-                <Detail label="Joining date" value={selectedApplication.joiningDate} />
-                <Detail label="Skills" value={selectedApplication.skills} />
+                <Detail
+                  label="Experience type"
+                  value={selectedApplication.experienceType}
+                />
+                <Detail
+                  label="Experience"
+                  value={selectedApplication.experienceYears}
+                />
+                <Detail
+                  label="Previous company"
+                  value={selectedApplication.previousCompany}
+                />
+                <Detail
+                  label="Notice period"
+                  value={selectedApplication.noticePeriod}
+                />
+                <Detail
+                  label="Expected salary"
+                  value={selectedApplication.expectedSalary}
+                />
+                <Detail
+                  label="Work mode"
+                  value={selectedApplication.workMode}
+                />
+                <Detail
+                  label="Joining date"
+                  value={selectedApplication.joiningDate}
+                />
+                <Detail
+                  label="Skills"
+                  value={selectedApplication.skills}
+                />
               </div>
             </div>
 
             <div className="modal-section">
               <h4>Application responses</h4>
-              <Detail label="Cover letter" value={selectedApplication.coverLetter} />
-              <Detail label="Why should we hire you?" value={selectedApplication.whyHire} />
+              <Detail
+                label="Cover letter"
+                value={selectedApplication.coverLetter}
+              />
+              <Detail
+                label="Why should we hire you?"
+                value={selectedApplication.whyHire}
+              />
               <Detail
                 label="Information confirmed"
                 value={
@@ -928,13 +1157,18 @@ function AdminDashboard() {
             </div>
 
             <div className="modal-status-editor">
-              <label htmlFor="modal-status">Update application status</label>
+              <label htmlFor="modal-status">
+                Update application status
+              </label>
               <select
                 id="modal-status"
                 value={selectedApplication.status || "Pending"}
                 disabled={updatingId === selectedApplication._id}
                 onChange={(event) =>
-                  updateStatus(selectedApplication._id, event.target.value)
+                  updateStatus(
+                    selectedApplication._id,
+                    event.target.value
+                  )
                 }
               >
                 <option value="Pending">Pending</option>
@@ -942,6 +1176,7 @@ function AdminDashboard() {
                 <option value="Rejected">Rejected</option>
                 <option value="Accepted">Accepted</option>
               </select>
+
               {updatingId === selectedApplication._id && (
                 <span>Saving status...</span>
               )}
@@ -954,9 +1189,10 @@ function AdminDashboard() {
 }
 
 function Detail({ label, value, link = false }) {
-  const text = value === undefined || value === null || value === ""
-    ? "Not provided"
-    : String(value);
+  const text =
+    value === undefined || value === null || value === ""
+      ? "Not provided"
+      : String(value);
 
   const safeUrl = link && /^https?:\/\//i.test(text);
 
