@@ -20,10 +20,11 @@ function Signup() {
   const navigate = useNavigate();
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
+    setFormData((previous) => ({
+      ...previous,
       [e.target.name]: e.target.value,
-    });
+    }));
+
     setMessage("");
   };
 
@@ -63,7 +64,7 @@ function Signup() {
           },
           body: JSON.stringify({
             name: formData.name.trim(),
-            email: formData.email.trim(),
+            email: formData.email.trim().toLowerCase(),
             password: formData.password,
             role: formData.role,
           }),
@@ -79,12 +80,27 @@ function Signup() {
         return;
       }
 
-      setMessage(
-        data.message || "Account created successfully! Redirecting to login..."
-      );
+      // Signup response must contain both token and user.
+      if (!data.token || !data.user) {
+        setMessage(
+          "Account created, but authentication details were not received. Please sign in."
+        );
+        return;
+      }
 
-      setTimeout(() => navigate("/login"), 1500);
+      // Save authentication details for Profile Setup.
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("user", JSON.stringify(data.user));
+
+      // Open optional profile setup after signup.
+      navigate("/profile-setup", {
+        state: {
+          user: data.user,
+        },
+        replace: true,
+      });
     } catch (error) {
+      console.error("Signup error:", error);
       setMessage("Unable to connect to the server. Please try again.");
     } finally {
       setLoading(false);
@@ -94,7 +110,6 @@ function Signup() {
   return (
     <div className="auth-page">
       <div className="auth-shell">
-
         {/* LEFT BRANDING PANEL */}
         <section className="auth-hero">
           <Link to="/" className="auth-brand">
@@ -133,7 +148,7 @@ function Signup() {
 
               <div className="auth-feature">
                 <span className="auth-feature-check">✓</span>
-                Connect with opportunities that matter
+                Build your professional profile
               </div>
             </div>
           </div>
@@ -304,7 +319,6 @@ function Signup() {
             </p>
           </div>
         </section>
-
       </div>
     </div>
   );
